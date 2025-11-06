@@ -1,0 +1,196 @@
+✅ Frontend System Design: Facebook News Feed
+
+1️⃣ Requirements Clarification
+
+Functional:
+
+1. Show infinite scrolling posts (News Feed)
+2. Support text, images, video posts
+3. Like, comment, share features
+4. Real-time updates for new posts
+5. Personalized ranking of feed
+
+Non-Functional:
+
+1. High performance (millions of users)
+2. Smooth scrolling
+3. Media optimization (images/videos)
+4. Caching for faster load
+5. Responsive mobile + web UI
+
+
+2️⃣ High-Level Architecture (Frontend View)
+
+ ┌───────────────────────────────────────┐
+ │                Client App (React)     │
+ │                                       │
+ │  ┌──────────┐    ┌────────────────┐   │
+ │  │  Components:  NewsFeed, Post,   │  │
+ │  │  Stories, Widget, Comment Box   │  │
+ │  └──────────┘    └────────────────┘   │
+ │                                       │
+ │  ┌──────────────┐   ┌──────────────┐  │
+ │  │  API Layer   │ ← │  WebSockets  │  │
+ │  │ (REST/GraphQL)│   │ (Realtime)   │ │
+ │  └──────▲───────┘   └──────▲───────┘  │
+ │         │                      │      │
+ │  ┌──────▼───────┐   ┌──────────▼─────┐│
+ │  │  State Mgmt   │ │  Local Cache  │  │
+ │  │  Redux/Zustand│ │  IndexedDB    │  │
+ │  └──────▲───────┘  │  Session Cache │ │
+ │         │          └─────────▲──────┘ │
+ │  ┌──────▼───────┐            │        │
+ │  │ UI Renderer  │  Lazy Load │        │
+ │  │  + Virtual   │◀───────────┘       │
+ │  │  Scrolling   │                      │
+ │  └──────────────┘                      │
+ └──────────────────────────────────────────┘
+
+
+
+3️⃣ Component Breakdown (React)
+
+<App>
+ ├─ <Navbar />
+ ├─ <StoriesBar />
+ ├─ <NewsFeed />
+ │    ├─ <PostCard />  (text/images/video)
+ │    ├─ <PostActions /> (like/comment/share)
+ │    ├─ <CommentSection />
+ │    └─ <AdCard /> (sponsored posts)
+ ├─ <Sidebar />
+ └─ <Widgets />
+
+
+
+
+4️⃣ Data Flow
+
+User opens App
+      ↓
+API fetch initial posts (paginated)
+      ↓
+Save to State + Cache
+      ↓
+Render posts using Virtual List
+      ↓
+User scrolls → fetch next batch (infinite scroll)
+      ↓
+Real-time new posts via WebSockets inserted at top
+
+
+5️⃣ API Design (Frontend Expectation)
+
+GET feed (pagination)
+GET /api/feed?page=1&limit=10
+
+
+Sample Response
+
+{
+  "posts": [
+    {
+      "id": "123",
+      "user": { "name": "John", "avatar": "img.jpg" },
+      "content": "Hello World",
+      "media": ["img1.jpg", "img2.jpg"],
+      "likes": 120,
+      "comments": 8,
+      "timestamp": "2025-01-21T10:00:00Z"
+    }
+  ],
+  "nextPage": 2
+}
+
+
+Real-time Events (WebSockets)
+socket.on("new-post", updateFeedAtTop)
+socket.on("like-updated", updateLikeCount)
+
+
+6️⃣ State Management Plan
+
+| Purpose          | Solution                   |
+| ---------------- | -------------------------- |
+| Feed data        | Redux/Zustand              |
+| UI state         | React local state          |
+| Cache past feeds | IndexedDB / Service Worker |
+| Avoid refetch    | React Query caching        |
+
+
+
+7️⃣ Performance Optimizations ✅
+
+| Problem             | Solution                                      |
+| ------------------- | --------------------------------------------- |
+| 1000+ posts slow UI | Virtualization (react-window / recycler list) |
+| Images slow load    | Lazy loading + blur placeholder               |
+| Video heavy         | Load only in viewport, HLS streaming          |
+| API spam            | Debounce scroll / batching requests           |
+| Re-rendering        | Memoization + useCallback                     |
+| Slow network        | Cache + offline support                       |
+
+
+8️⃣ Security Measures 🔒
+
+1. Sanitize post content (prevent XSS)
+2. Encrypt local sensitive storage
+3. API authentication via secure tokens
+4. Avoid exposing internal identifiers
+
+
+9️⃣ Edge Cases to discuss in interview
+
+✅ What if user is offline? → show cached feed + retry sync
+✅ Duplicate real-time posts? → dedupe by post ID
+✅ If API is slow? → show skeleton loader + cached content
+✅ Sudden high traffic? → show partial feed + load in background
+
+
+10️⃣ Rough UI Layout Diagram
+
+┌────────────────────────────┐
+│   Facebook (Navbar)                   │
+├────────┬───────────────────┤
+│Stories │  Post Composer              │
+│(row)   │  ───────────────      │
+├────────┤  News Feed ↓↓↓      │
+│        │  ┌────────────┐   │
+│Sidebar │  │  Post 1     │   │
+│        │  ├────────────┤   │
+│        │  │  Post 2     │   │
+│        │  ├────────────┤   │
+│        │  │  Post 3     │   │
+│        │  └────────────┘   │
+└────────┴───────────────────┘
+
+
+11️⃣ Tools you’ll use to design this in real interview
+
+| Tool           | Use                    |
+| -------------- | ---------------------- |
+| Excalidraw     | Draw architecture      |
+| Miro           | Detailed system flow   |
+| React Devtools | Performance profiling  |
+| Lighthouse     | Web vitals improvement |
+
+
+
+✅ Final Takeaways
+
+You learned:
+✔ Component hierarchy
+✔ Architecture planning
+✔ Scalable state & caching
+✔ API & real-time flow
+✔ Performance & security thinking
+✔ How to draw like a system design interview
+
+
+Notes: 
+
+IndexedDB: 
+IndexedDB is a way for you to persistently store data inside a user's browser. Because it lets you create web applications with rich query abilities regardless of network availability, your applications can work both online and offline.
+
+React Query caching:
+React Query (now TanStack Query) provides robust caching mechanisms to optimize data fetching in React applications. It automatically caches the results of useQuery hooks, improving performance and user experience by reducing unnecessary network requests.
